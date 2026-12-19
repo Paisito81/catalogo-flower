@@ -235,7 +235,7 @@
     .media-wrap {
       position: relative;
       aspect-ratio: 4 / 3;
-      background: #f3eee6;
+      background: #f5f1ea;
       overflow: hidden;
     }
 
@@ -256,6 +256,36 @@
       object-fit: cover;
       scroll-snap-align: start;
       display: block;
+    }
+
+    /* Flyers de notas/recorrido olfativo: siempre completos, sin recortar */
+    .media-slider img[src*="-flyer"] {
+      object-fit: contain;
+      background: #f5f1ea;
+      padding: 6px;
+    }
+
+.slider-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 0 2px;
+    }
+
+    .slider-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #d5ccc0;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .slider-dot.active {
+      background: var(--accent);
+      transform: scale(1.2);
     }
 
     .badge {
@@ -603,11 +633,15 @@
         <article class="card">
           <div class="media-wrap">
             <span class="badge">${p.gender.toUpperCase()}</span>
-            <div class="media-slider">
+            <div class="media-slider" data-slider="${p.id}">
               <img src="${p.mainImg}" alt="${p.name}" loading="lazy" />
               <img src="${p.flyerImg}" alt="Decant ${p.name}" loading="lazy" />
             </div>
             <span class="slide-hint">Deslizá →</span>
+          </div>
+          <div class="slider-dots" id="dots-${p.id}" aria-label="Cambiar imagen">
+            <button class="slider-dot active" type="button" data-slide="${p.id}:0" aria-label="Foto principal"></button>
+            <button class="slider-dot" type="button" data-slide="${p.id}:1" aria-label="Flyer de notas"></button>
           </div>
           <div class="card-body">
             <div>
@@ -681,6 +715,30 @@
       state.gender = btn.dataset.gender;
       document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === btn));
       renderCatalog();
+    });
+
+    function syncSliderDots(slider) {
+      const id = slider.dataset.slider;
+      const dotsWrap = document.getElementById(`dots-${id}`);
+      if (!dotsWrap) return;
+      const index = slider.clientWidth ? Math.round(slider.scrollLeft / slider.clientWidth) : 0;
+      dotsWrap.querySelectorAll(".slider-dot").forEach((dot, i) => {
+        dot.classList.toggle("active", i === index);
+      });
+    }
+
+    document.getElementById("catalog").addEventListener("scroll", (e) => {
+      const slider = e.target.closest(".media-slider");
+      if (slider) syncSliderDots(slider);
+    }, true);
+
+    document.getElementById("catalog").addEventListener("click", (e) => {
+      const dotBtn = e.target.closest("[data-slide]");
+      if (!dotBtn) return;
+      const [id, idxStr] = dotBtn.dataset.slide.split(":");
+      const slider = document.querySelector(`.media-slider[data-slider="${id}"]`);
+      if (!slider) return;
+      slider.scrollTo({ left: Number(idxStr) * slider.clientWidth, behavior: "smooth" });
     });
 
     document.getElementById("search").addEventListener("input", (e) => {
